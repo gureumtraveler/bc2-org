@@ -57,6 +57,12 @@ data "aws_iam_policy_document" "gha_plan_state" {
     actions   = ["s3:GetObject", "s3:ListBucket"]
     resources = ["arn:aws:s3:::${local.state_bucket}", "arn:aws:s3:::${local.state_bucket}/org/*"]
   }
+  # ReadOnlyAccess does not include these (measured: plan failed on GetLandingZone).
+  statement {
+    sid       = "ControlTowerRead"
+    actions   = ["controltower:GetLandingZone", "controltower:ListLandingZones"]
+    resources = ["*"]
+  }
   statement {
     sid       = "LockFileOnly"
     actions   = ["s3:PutObject", "s3:DeleteObject"]
