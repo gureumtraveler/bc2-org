@@ -1,1 +1,1 @@
-{"tags":{"Project":{"tag_key":{"@@assign":"Project"},"tag_value":{"@@assign":["bootcamp2"]},"enforced_for":{"@@assign":["ec2:instance"]}}}}
+{"tags":{"Project":{"tag_key":{"@@assign":"Project"},"tag_value":{"@@assign":["bootcamp2","bootcamp2-cust"]},"enforced_for":{"@@assign":["ec2:instance"]}}}}
