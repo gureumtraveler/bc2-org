@@ -1,7 +1,10 @@
 # B2-09: GitHub Actions -> AWS (OIDC). No long-lived access keys.
-variable "github_repo" {
+# Repositories created after 2026-07-15 use the immutable subject format:
+#   repo:<owner>@<owner_id>/<repo>@<repo_id>:...
+# IDs: GitHub REST API (GET /repos/{owner}/{repo} -> owner.id, id).
+variable "github_repo_subject" {
   type    = string
-  default = "gureumtraveler/bc2-org"
+  default = "gureumtraveler@49170254/bc2-org@1479777018"
 }
 
 locals {
@@ -31,7 +34,7 @@ data "aws_iam_policy_document" "gha_plan_trust" {
     condition {
       test     = "StringEquals"
       variable = "${local.gh_oidc_host}:sub"
-      values   = ["repo:${var.github_repo}:pull_request"]
+      values   = ["repo:${var.github_repo_subject}:pull_request"]
     }
   }
 }
@@ -53,6 +56,12 @@ data "aws_iam_policy_document" "gha_plan_state" {
     sid       = "StateRead"
     actions   = ["s3:GetObject", "s3:ListBucket"]
     resources = ["arn:aws:s3:::${local.state_bucket}", "arn:aws:s3:::${local.state_bucket}/org/*"]
+  }
+  # ReadOnlyAccess does not include these (measured: plan failed on GetLandingZone, then ListTagsForResource).
+  statement {
+    sid       = "ControlTowerRead"
+    actions   = ["controltower:GetLandingZone", "controltower:ListLandingZones", "controltower:ListTagsForResource"]
+    resources = ["*"]
   }
   statement {
     sid       = "LockFileOnly"
@@ -83,7 +92,7 @@ data "aws_iam_policy_document" "gha_apply_trust" {
     condition {
       test     = "StringEquals"
       variable = "${local.gh_oidc_host}:sub"
-      values   = ["repo:${var.github_repo}:environment:production"]
+      values   = ["repo:${var.github_repo_subject}:environment:production"]
     }
   }
 }

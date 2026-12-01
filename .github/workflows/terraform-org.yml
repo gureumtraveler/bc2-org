@@ -1,0 +1,89 @@
+name: terraform-org
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["org/**", ".github/workflows/terraform-org.yml"]
+  push:
+    branches: [main]
+    paths: ["org/**", ".github/workflows/terraform-org.yml"]
+
+permissions:
+  id-token: write      # OIDC token for AWS
+  contents: read
+  pull-requests: write # plan comment
+
+concurrency:
+  group: terraform-org
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-northeast-2
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  # Account IDs are repository secrets: GitHub masks them in every log line.
+  TF_VAR_mgmt_account_id: ${{ secrets.MGMT_ACCOUNT_ID }}
+  TF_VAR_audit_account_id: ${{ secrets.AUDIT_ACCOUNT_ID }}
+  TF_VAR_logarchive_account_id: ${{ secrets.LOGARCHIVE_ACCOUNT_ID }}
+  TF_VAR_workload_dev_account_id: ${{ secrets.WORKLOAD_DEV_ACCOUNT_ID }}
+
+defaults:
+  run:
+    working-directory: org
+
+jobs:
+  plan:
+    # Fork PRs get no OIDC token or secrets; plan only same-repository branches.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.MGMT_ACCOUNT_ID }}:role/bc2-gha-plan
+          aws-region: ${{ env.AWS_REGION }}
+      - name: fmt
+        run: terraform fmt -check -recursive
+      - name: init
+        run: terraform init
+      - name: validate
+        run: terraform validate -no-color
+      - name: plan
+        id: plan
+        run: |
+          set -o pipefail
+          terraform plan -no-color -lock-timeout=60s 2>&1 | tee plan.txt
+      - name: comment plan on PR
+        if: always() && steps.plan.outcome != 'skipped'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let out = fs.existsSync('org/plan.txt') ? fs.readFileSync('org/plan.txt', 'utf8') : 'plan.txt not found';
+            out = out.replace(/\b\d{12}\b/g, '************');   // hide account IDs in the comment
+            const keep = out.split('\n').filter(l => !/Reading\.\.\.|Read complete|Refreshing state/.test(l)).join('\n');
+            const body = `### terraform plan (org) — ${{ steps.plan.outcome }}\n\n<details><summary>plan output</summary>\n\n\`\`\`\n${keep.slice(-60000)}\n\`\`\`\n</details>`;
+            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+
+  apply:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production   # required reviewer approves here
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.MGMT_ACCOUNT_ID }}:role/bc2-gha-apply
+          aws-region: ${{ env.AWS_REGION }}
+      - name: init
+        run: terraform init
+      - name: apply
+        run: terraform apply -auto-approve -no-color -lock-timeout=60s
