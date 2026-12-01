@@ -46,6 +46,9 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::${{ secrets.MGMT_ACCOUNT_ID }}:role/bc2-gha-plan
           aws-region: ${{ env.AWS_REGION }}
+      - name: mask all account IDs in logs
+        # Accounts added later (Account Factory) are not secrets; mask every org account ID at runtime.
+        run: for id in $(aws organizations list-accounts --query 'Accounts[].Id' --output text); do echo "::add-mask::$id"; done
       - name: fmt
         run: terraform fmt -check -recursive
       - name: init
@@ -83,6 +86,9 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::${{ secrets.MGMT_ACCOUNT_ID }}:role/bc2-gha-apply
           aws-region: ${{ env.AWS_REGION }}
+      - name: mask all account IDs in logs
+        # Accounts added later (Account Factory) are not secrets; mask every org account ID at runtime.
+        run: for id in $(aws organizations list-accounts --query 'Accounts[].Id' --output text); do echo "::add-mask::$id"; done
       - name: init
         run: terraform init
       - name: apply

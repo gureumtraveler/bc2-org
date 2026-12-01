@@ -13,6 +13,12 @@ resource "aws_identitystore_group" "bc2_billing" {
   display_name      = "BC2-Billing"
 }
 
+resource "aws_identitystore_group" "bc2_customer_a_readonly" {
+  identity_store_id = local.identity_store_id
+  display_name      = "BC2-CustomerA-ReadOnly"
+  description       = "Customer A read-only access to its own account"
+}
+
 resource "aws_ssoadmin_permission_set" "bc2_admin" {
   name             = "BC2-Admin"
   instance_arn     = local.sso_instance_arn
