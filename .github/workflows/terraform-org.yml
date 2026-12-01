@@ -21,10 +21,11 @@ env:
   AWS_REGION: ap-northeast-2
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
-  TF_VAR_mgmt_account_id: ${{ vars.MGMT_ACCOUNT_ID }}
-  TF_VAR_audit_account_id: ${{ vars.AUDIT_ACCOUNT_ID }}
-  TF_VAR_logarchive_account_id: ${{ vars.LOGARCHIVE_ACCOUNT_ID }}
-  TF_VAR_workload_dev_account_id: ${{ vars.WORKLOAD_DEV_ACCOUNT_ID }}
+  # Account IDs are repository secrets: GitHub masks them in every log line.
+  TF_VAR_mgmt_account_id: ${{ secrets.MGMT_ACCOUNT_ID }}
+  TF_VAR_audit_account_id: ${{ secrets.AUDIT_ACCOUNT_ID }}
+  TF_VAR_logarchive_account_id: ${{ secrets.LOGARCHIVE_ACCOUNT_ID }}
+  TF_VAR_workload_dev_account_id: ${{ secrets.WORKLOAD_DEV_ACCOUNT_ID }}
 
 defaults:
   run:
@@ -36,16 +37,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: mask account IDs in logs
-        run: |
-          for v in "${{ vars.MGMT_ACCOUNT_ID }}" "${{ vars.AUDIT_ACCOUNT_ID }}" "${{ vars.LOGARCHIVE_ACCOUNT_ID }}" "${{ vars.WORKLOAD_DEV_ACCOUNT_ID }}"; do echo "::add-mask::$v"; done
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.17.2
           terraform_wrapper: false
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::${{ vars.MGMT_ACCOUNT_ID }}:role/bc2-gha-plan
+          role-to-assume: arn:aws:iam::${{ secrets.MGMT_ACCOUNT_ID }}:role/bc2-gha-plan
           aws-region: ${{ env.AWS_REGION }}
       - name: fmt
         run: terraform fmt -check -recursive
@@ -76,16 +74,13 @@ jobs:
     environment: production   # required reviewer approves here
     steps:
       - uses: actions/checkout@v4
-      - name: mask account IDs in logs
-        run: |
-          for v in "${{ vars.MGMT_ACCOUNT_ID }}" "${{ vars.AUDIT_ACCOUNT_ID }}" "${{ vars.LOGARCHIVE_ACCOUNT_ID }}" "${{ vars.WORKLOAD_DEV_ACCOUNT_ID }}"; do echo "::add-mask::$v"; done
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.17.2
           terraform_wrapper: false
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::${{ vars.MGMT_ACCOUNT_ID }}:role/bc2-gha-apply
+          role-to-assume: arn:aws:iam::${{ secrets.MGMT_ACCOUNT_ID }}:role/bc2-gha-apply
           aws-region: ${{ env.AWS_REGION }}
       - name: init
         run: terraform init
