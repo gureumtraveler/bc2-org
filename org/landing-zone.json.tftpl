@@ -1,0 +1,39 @@
+{
+    "accessManagement": {
+        "enabled": true
+    },
+    "securityRoles": {
+        "accountId": "${audit_account_id}",
+        "enabled": true
+    },
+    "backup": {
+        "enabled": false
+    },
+    "governedRegions": [
+        "ap-northeast-2"
+    ],
+    "config": {
+        "accountId": "${audit_account_id}",
+        "configurations": {
+            "loggingBucket": {
+                "retentionDays": 365
+            },
+            "accessLoggingBucket": {
+                "retentionDays": 3650
+            }
+        },
+        "enabled": true
+    },
+    "centralizedLogging": {
+        "accountId": "${logarchive_account_id}",
+        "configurations": {
+            "loggingBucket": {
+                "retentionDays": 365
+            },
+            "accessLoggingBucket": {
+                "retentionDays": 3650
+            }
+        },
+        "enabled": true
+    }
+}

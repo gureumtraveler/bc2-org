@@ -1,0 +1,4 @@
+workload_dev_account_id = "<workload-dev account id>"
+mgmt_account_id         = "<management account id>"
+audit_account_id        = "<audit account id>"
+logarchive_account_id   = "<log archive account id>"
