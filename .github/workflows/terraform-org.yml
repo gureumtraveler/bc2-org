@@ -39,13 +39,6 @@ jobs:
       - name: mask account IDs in logs
         run: |
           for v in "${{ vars.MGMT_ACCOUNT_ID }}" "${{ vars.AUDIT_ACCOUNT_ID }}" "${{ vars.LOGARCHIVE_ACCOUNT_ID }}" "${{ vars.WORKLOAD_DEV_ACCOUNT_ID }}"; do echo "::add-mask::$v"; done
-      - name: debug OIDC claims (temporary)
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const t = await core.getIDToken('sts.amazonaws.com');
-            const c = JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString());
-            core.info(`sub=${c.sub}`); core.info(`aud=${c.aud}`); core.info(`iss=${c.iss}`);
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.17.2
